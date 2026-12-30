@@ -1,0 +1,213 @@
+/* Terrain and evaluation evidence */
+.terrain-row,
+.terrain-compare button,
+.terrain-brief dl div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.terrain-row input {
+  margin: 0 2px;
+  cursor: pointer;
+}
+.terrain-row input:disabled {
+  cursor: default;
+}
+.terrain-compare,
+.score-anchor {
+  scroll-margin-top: calc(var(--header-height) + 12px);
+  outline-offset: 5px;
+}
+.terrain-compare i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.lab-bar .compare-jump {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.terrain-brief {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.terrain-brief dl {
+  margin: 0 0 12px;
+}
+.terrain-brief dl div {
+  justify-content: space-between;
+  border-top: 1px solid var(--border-subtle);
+  padding: 12px 0;
+}
+.terrain-brief dd {
+  font-size: 15px;
+  font-weight: 550;
+  margin: 0;
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.course-progress small {
+  display: block;
+  margin-top: 5px;
+}
+.course-progress .lab-bar:not(:first-child) {
+  margin-top: 18px;
+}
+.course-progress .lab-scroll :is(td, th) {
+  padding: 6px 9px;
+}
+.course-progress th[scope='row'] {
+  color: var(--text-primary);
+}
+.course-progress [data-sampling='progressive'] {
+  color: var(--accent-ink);
+  font-weight: 550;
+}
+.skill-windows small {
+  margin: 0;
+  font-size: var(--text-meta);
+}
+.skill-windows td:nth-child(n + 3):nth-child(-n + 5) {
+  font-weight: 550;
+  color: var(--text-primary);
+}
+.skill-windows td small {
+  font-weight: 400;
+}
+.disk-estimate {
+  padding: 10px 14px;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+}
+.disk-estimate .lab-bar {
+  margin: 2px 0;
+}
+.disk-estimate[data-low='true'] {
+  border-color: var(--stalled);
+}
+.disk-estimate[data-low='true'] :is(b, strong) {
+  color: var(--stalled);
+}
+.coverage {
+  margin: 14px 0;
+  border-block: 1px solid var(--border-subtle);
+  padding: 6px 0;
+}
+.coverage-grid {
+  max-height: 308px;
+  margin-bottom: 8px;
+}
+.coverage-grid :is(td, th) {
+  padding: 4px 9px;
+}
+.coverage-grid thead th {
+  padding-block: 9px;
+}
+.coverage-grid button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-elevated);
+  min-width: 155px;
+  font-variant-numeric: tabular-nums;
+}
+.coverage-grid [data-result='提升'] strong,
+.lab-card :is(td, b):is([data-result='提升'], [data-result='本组全通且零超限']) {
+  color: var(--running);
+}
+.coverage-grid [data-result='退化'] strong,
+.lab-card :is(td, b)[data-result='退化'] {
+  color: var(--offline);
+}
+.coverage-grid [data-result='样本不足'] strong {
+  color: var(--stalled);
+}
+.coverage-grid button:hover,
+.eval-grid th button:hover {
+  border-color: var(--accent);
+}
+.coverage-grid button:focus-visible,
+.eval-grid button:focus-visible {
+  outline-offset: -2px;
+}
+.lab-scroll.eval-grid th button,
+.evidence,
+.lab-bar a,
+.finding a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgb(var(--accent-rgb) / 0.45);
+}
+.evidence.caution {
+  color: var(--stalled);
+}
+:is(.lab-card, .tasks, .analysis-tools, .alignment, .signal-line) summary::marker {
+  color: var(--accent-ink);
+}
+:is(.lab-card, .tasks, .analysis-tools, .alignment, .signal-line) summary {
+  font-weight: 500;
+  min-height: 30px;
+}
+:is(.lab-card, .tasks, .analysis-tools, .alignment, .signal-line) summary:focus-visible,
+:is(.lab-card, .tasks, .analysis-tools, .alignment, .signal-line) summary:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lab-card .coverage summary {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .terrain-row {
+    gap: 5px;
+  }
+  .heat.lab-card {
+    --terrain-width: 140px;
+    padding-inline: 8px;
+  }
+  .heat .lab-scroll .terrain-mean {
+    min-width: 46px;
+    padding-inline: 5px;
+  }
+  .heat .lab-scroll button {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .course-progress,
+  .terrain-brief {
+    padding: 12px;
+  }
+  .terrain-brief dl div {
+    padding: 8px 0;
+  }
+  .coverage-grid button,
+  .eval-grid th button,
+  .lab-card summary {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 840px) {
+  .course-progress th[data-group]::after {
+    content: attr(data-group);
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--text-meta);
+  }
+  .course-progress tr > :nth-child(2) {
+    display: none;
+  }
+  .course-progress th[data-group] {
+    white-space: normal;
+    min-width: 97px;
+    max-width: 130px;
+  }
+}

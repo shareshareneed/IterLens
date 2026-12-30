@@ -1,0 +1,72 @@
+{
+  "docs/assets/demo-overview-dark.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "dark",
+    "page": "overview",
+    "sha256": "bb683314f9414b49f9eb912c3fb7b7fec64b35d44e4aac0983f22196f311a3c6"
+  },
+  "docs/assets/demo-run-dark.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "dark",
+    "page": "run",
+    "sha256": "6f053c0fd587dc3fdfcf25ce6e403960628b527f013d32d5b6e64b4d865267dd"
+  },
+  "docs/assets/demo-curriculum-dark.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "dark",
+    "page": "curriculum",
+    "sha256": "d8cab3246e7f445b5f0f0dd661a2793654135b9ca2b0068b5065a46a4f65d6e2"
+  },
+  "docs/assets/demo-config-dark.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "dark",
+    "page": "config",
+    "sha256": "65fff71894884111fb862920ec29488ff54dcc15c575ec4239f7bc65332a46f1"
+  },
+  "docs/assets/demo-compare-dark.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "dark",
+    "page": "compare",
+    "sha256": "cabf35d6698a1fc0c9385a8882155431d13eb2cf189bd7cf4659f71aaafc0ca7"
+  },
+  "docs/assets/demo-overview-light.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "light",
+    "page": "overview",
+    "sha256": "94c2e2c9dc18b313e006a6af0152793e4907ef51182526e9fcbe0e76d42721dc"
+  },
+  "docs/assets/demo-run-light.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "light",
+    "page": "run",
+    "sha256": "9a043ab25bd402978c96dd0c53ad420828ca01cad914c8c92f5c2bbd2d82161d"
+  },
+  "docs/assets/demo-curriculum-light.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "light",
+    "page": "curriculum",
+    "sha256": "93dba2674305a14fe84b1c102d212c2a3db62756dded2dd9f15de995dd8f416a"
+  },
+  "docs/assets/demo-config-light.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "light",
+    "page": "config",
+    "sha256": "66fb49a4ae6cc9a4690760d8928258664167f66d7d5ae41eaf2c4a8aa8197556"
+  },
+  "docs/assets/demo-compare-light.png": {
+    "demo": true,
+    "privacy": true,
+    "theme": "light",
+    "page": "compare",
+    "sha256": "7b23ca7f31dc69e50d84486428964d4cf5f9b67ecf5cae6f4b1c8a4a5ab97e9e"
+  }
+}

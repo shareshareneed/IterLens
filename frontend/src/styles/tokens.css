@@ -1,0 +1,18 @@
+:root {
+  color-scheme: dark;
+  --font-sans: 'Inter Variable', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Noto Sans Mono', monospace;
+  --text-meta: 13px;
+  --text-body: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --rail-width: 64px;
+  --header-height: 64px;
+}

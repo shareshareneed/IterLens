@@ -1,0 +1,31 @@
+# Generic monitor: no laboratory plugin or checkpoint reads enabled.
+plugins: []
+servers:
+  - name: trainer
+    ssh_host: local               # Replace with an SSH alias to read remote logs
+    runs:
+      - path: /srv/training/runs/*
+        source: auto
+        # metrics_profile:
+        #   primary: my_return
+        #   direction: max
+        #   pinned: ["train/loss"]
+        #   hidden: ["debug/*"]
+        # simulator: MuJoCo      # explicit label overrides inference
+metric_rules:
+  - match: "my_return"
+    category: reward
+    canonical_key: reward.mean
+    label: Mean return
+  - match: "re:^diagnostic/.*"
+    category: other
+poll_interval_sec: 15
+running_threshold_sec: 300
+command_timeout_sec: 60
+offline_hide_hours: 6
+cache_dir: ./cache
+# auth_token: "set-a-long-random-token"
+
+ui:
+  default_theme: {preset: aurora, mode: dark}
+  language: zh

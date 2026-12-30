@@ -1,0 +1,24 @@
+                       Learning iteration 1/100
+                       Value function loss: 0.2300
+                            Surrogate loss: -0.0120
+                     Mean action noise std: 0.6000
+                               Mean reward: 2.5000
+                       Mean episode length: 20.0000
+          Mean episode rew_tracking_lin_vel: 0.4500
+                   Mean episode rew_energy: -0.1000
+                       Learning iteration 2/100
+                       Value function loss: 0.1800
+                            Surrogate loss: -0.0150
+                     Mean action noise std: 0.5800
+                               Mean reward: 3.0000
+                       Mean episode length: 25.0000
+          Mean episode rew_tracking_lin_vel: 0.5000
+                   Mean episode rew_energy: -0.0900
+                       Learning iteration 3/100
+                       Value function loss: 0.1400
+                            Surrogate loss: -0.0110
+                     Mean action noise std: 0.5700
+                               Mean reward: 3.5000
+                       Mean episode length: 30.0000
+          Mean episode rew_tracking_lin_vel: 0.5500
+                   Mean episode rew_energy: -0.0800

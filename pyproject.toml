@@ -1,0 +1,32 @@
+[tool.ruff]
+line-length = 108
+
+[tool.ruff.format]
+quote-style = "single"
+
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iterlens"
+version = "0.4.0"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+description = "Self-hosted dashboard for live training metrics and experiment comparison"
+requires-python = ">=3.10"
+dynamic = ["dependencies"]
+
+[project.scripts]
+iterlens = "backend.cli:main"
+
+[tool.setuptools.package-data]
+backend = ["web/index.html", "web/assets/*", "fixtures/*.log"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["backend/requirements.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["iterlens*", "backend*", "plugins*", "examples*"]
+exclude = ["backend.tests*", "plugins.*.tests*"]

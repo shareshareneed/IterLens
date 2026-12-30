@@ -1,0 +1,5 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+PyYAML>=6,<7
+tensorboard>=2.18,<3
+tomli>=2,<3; python_version < "3.11"

@@ -1,0 +1,304 @@
+.config-page {
+  display: grid;
+  gap: 20px;
+}
+.config-toolbar,
+.config-diff-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.config-toolbar {
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+}
+.config-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.config-summary,
+.config-files,
+.config-note-editor {
+  padding: 20px;
+  min-width: 0;
+}
+.config-summary h2,
+.config-note-editor h2 {
+  font-size: var(--text-body);
+  margin-bottom: 12px;
+}
+.config-summary p,
+.config-summary pre {
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+}
+.config-kv > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1.5fr);
+  gap: 12px;
+  font-size: var(--text-meta);
+  padding: 5px 0;
+}
+.config-kv span {
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+.config-kv code,
+.config-tree code,
+.config-diff code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.config-file-tabs {
+  display: flex;
+  overflow: auto;
+  gap: 8px;
+  padding: 16px 0;
+}
+.config-file-tabs button {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+  border: 1px solid var(--border-subtle);
+  padding: 6px 9px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+}
+.config-file-tabs .active {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.config-tree details {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+.config-tree summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+}
+.config-tree summary span {
+  font-size: var(--text-meta);
+  color: var(--text-tertiary);
+  margin-left: 10px;
+}
+.config-tree table,
+.config-diff table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-meta);
+}
+.config-tree th,
+.config-tree td,
+.config-diff td,
+.config-diff th {
+  padding: 10px 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+  max-width: 360px;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.config-tree th {
+  width: 36%;
+}
+.config-copy {
+  white-space: nowrap;
+  width: 120px;
+}
+.config-tree {
+  overflow-x: auto;
+}
+.config-tree .config-description {
+  min-width: 240px;
+  width: 38%;
+}
+.config-explanation {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.config-explanation strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.config-explanation p {
+  margin: 4px 0;
+}
+.config-explanation span {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+.config-explanation.is-unknown strong {
+  color: var(--text-secondary);
+}
+.config-rewards {
+  padding: 20px;
+}
+.config-rewards h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.config-rewards h2 small {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.config-reward-scroll {
+  overflow-x: auto;
+}
+.config-rewards table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+  text-align: left;
+}
+.config-rewards th,
+.config-rewards td {
+  padding: 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+  font-weight: 400;
+}
+.config-rewards td:nth-child(3) {
+  width: 48%;
+  min-width: 300px;
+}
+.config-rewards code,
+.config-rewards small {
+  overflow-wrap: anywhere;
+}
+.config-rewards td small {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+}
+.config-objective-note {
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+.config-tree small,
+.config-diff small {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--accent-ink);
+  margin-top: 4px;
+}
+.config-changed {
+  background: rgb(var(--accent-rgb) / 0.055);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.config-raw {
+  max-height: 650px;
+  overflow: auto;
+  font-size: var(--text-meta);
+  line-height: 1.7;
+  padding: 16px;
+  background: var(--bg-page);
+  border-radius: 6px;
+}
+.config-note-editor {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.config-note-editor h2,
+.config-note-editor small {
+  flex-basis: 100%;
+}
+.config-note-editor small {
+  color: var(--text-tertiary);
+}
+.config-note-editor label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+.config-note-editor input,
+.config-toolbar input {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  padding: 8px 10px;
+  border-radius: 5px;
+  min-width: 180px;
+}
+.config-diff .section-heading {
+  flex-wrap: wrap;
+}
+.config-diff-actions select {
+  max-width: min(250px, 62vw);
+}
+.config-diff {
+  margin: 24px 0;
+}
+.config-diff-scroll {
+  overflow: auto;
+  max-height: 500px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.config-diff thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg-elevated);
+  z-index: 1;
+}
+.config-diff .config-baseline {
+  color: var(--accent-ink);
+}
+.config-section-row {
+  background: var(--bg-card);
+  color: var(--text-tertiary);
+}
+.config-section-row th {
+  font-weight: 600;
+}
+.diff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.diff-chips > span,
+.run-note-line > span {
+  padding: 3px 6px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diff-chips > span {
+  display: block;
+  white-space: nowrap;
+}
+.run-note-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

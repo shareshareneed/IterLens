@@ -1,0 +1,38 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Public source privacy gate
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+        run: python scripts/check_public.py
+      - run: pip install -r backend/requirements-dev.txt
+      - run: python -m pytest backend/tests plugins -q
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
+      - run: command -v google-chrome || command -v chromium || python -m playwright install --with-deps chromium
+      - run: python frontend/scripts/verify-generic.py
+      - run: python scripts/check_chart_recovery.py
+      - name: Check release and standalone writer
+        run: |
+          python -m scripts.build_release
+          (cd dist && sha256sum -c SHA256SUMS)
+          python -m pip install --no-deps dist/*.whl
+          (cd "$RUNNER_TEMP" && iterlens --help && python -m iterlens --help)
+          python -m venv "$RUNNER_TEMP/writer"
+          "$RUNNER_TEMP/writer/bin/python" -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          writer/bin/python -I -c 'from iterlens import MetricWriter; MetricWriter("logs/metrics.jsonl").log(1, {"score": 0.9})'
+          test -s logs/metrics.jsonl
