@@ -118,8 +118,12 @@ def test_collector_reads_parent_config_without_remote_writes(tmp_path):
     assert (tmp_path/'config.yaml').read_text().endswith('hush\n')
 
 
-def test_process_fallback_git_and_safe_command(tmp_path):
+def test_process_fallback_git_and_safe_command(tmp_path, monkeypatch):
     import sys,uuid
+    # A host-wide filter (e.g. Git LFS) intentionally disables the dirty-file probe.
+    monkeypatch.setenv('GIT_CONFIG_NOSYSTEM', '1')
+    monkeypatch.setenv('GIT_CONFIG_GLOBAL', os.devnull)
+    monkeypatch.setenv('GIT_CONFIG_COUNT', '0')
     repo=tmp_path/'repo with spaces';repo.mkdir()
     subprocess.run(['git','init','-q',str(repo)],check=True)
     (repo/'tracked').write_text('initial')
