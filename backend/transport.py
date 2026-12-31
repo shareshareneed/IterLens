@@ -5,6 +5,9 @@ import os
 import shlex
 import signal
 import sys
+import tempfile
+from contextlib import asynccontextmanager, suppress
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from .config import Server
@@ -29,7 +32,9 @@ async def command(args, timeout, data=None):
         await child.communicate()
         raise
     if child.returncode:
-        raise RuntimeError(
+        # A remote script failure still proves the host was reachable.
+        failure = ConnectionError if args[0] == 'ssh' and child.returncode == 255 else RuntimeError
+        raise failure(
             err.decode(errors='replace').strip()[:600] or f'{args[0]} exited {child.returncode}'
         )
     return out
@@ -48,6 +53,8 @@ def ssh_args(server: Server):
         '-o',
         'ServerAliveCountMax=2',
     ]
+    if server.control_path:
+        args += ['-o', 'ControlMaster=auto', '-o', 'ControlPersist=60', '-S', server.control_path]
     if os.environ.get('SSH_ASKPASS'):
         args += ['-o', 'NumberOfPasswordPrompts=1']
     if server.ssh_bind_interface:
@@ -57,6 +64,22 @@ def ssh_args(server: Server):
     if server.port:
         args += ['-p', str(server.port)]
     return args
+
+
+@asynccontextmanager
+async def ssh_session(server):
+    if server.ssh_host == 'local' or os.name != 'posix':
+        yield server
+        return
+    # Short, private path per worker. A changed host, port or binding starts a new worker.
+    with tempfile.TemporaryDirectory(prefix='il-', dir='/tmp') as directory:
+        worker = replace(server, control_path=directory + '/ssh')
+        try:
+            yield worker
+        finally:
+            if os.path.exists(worker.control_path):
+                with suppress(OSError, RuntimeError, asyncio.TimeoutError):
+                    await command([*ssh_args(worker), '-O', 'exit', worker.ssh_host], 2)
 
 
 def python_args(server, script):

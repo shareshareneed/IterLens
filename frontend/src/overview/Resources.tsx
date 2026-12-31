@@ -5,6 +5,7 @@ import { translate as tr, useLanguage } from '@/lib/i18n';
 import { useData } from '@/lib/data';
 import { privacyEnabled, privateText } from '@/lib/privacy';
 import { identityCode } from '@/lib/privacy-model';
+import { ConnectionNotice, hasLiveSample } from './Connection';
 
 type Host = {
   disk_device?: string;
@@ -16,7 +17,7 @@ type Host = {
 };
 function DiskEstimate({ server, runs }: { server: Server; runs: Run[] }) {
   const h = server.host;
-  if (!server.online || h?.disk_gib == null) return null;
+  if (!hasLiveSample(server) || h?.disk_gib == null) return null;
   const affected = runs.filter(
     (r) =>
       r.status === 'running' &&
@@ -102,6 +103,7 @@ function History({ s, time, runs }: { s: Server; time: number; runs: Run[] }) {
           </small>
         )}
       </div>
+      <ConnectionNotice server={s} />
       <DiskEstimate server={s} runs={runs} />
       {!privacyEnabled() && !!data?.length && (
         <p className="muted">

@@ -600,6 +600,9 @@ main {
   color: var(--offline);
   font-size: var(--text-meta);
 }
+.stale-notice[data-state]:not([data-state=offline]) {
+  color: var(--stalled);
+}
 .stale-notice svg {
   width: 14px;
   height: 14px;

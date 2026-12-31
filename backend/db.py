@@ -15,6 +15,8 @@ from .plugins import registry_for
 from .run_config import scrub
 from .schema import initialize
 
+OFFLINE_AFTER = 3
+
 
 class Database:
     def __init__(self, path: Path):
@@ -93,15 +95,37 @@ class Database:
                 )
                 con.execute(
                     """UPDATE servers SET removed_at=CASE WHEN online=0 THEN NULL ELSE removed_at END,
-                    online=1,offline_since=NULL,last_success=?,last_attempt=?,error=NULL,
-                    gpu_error=?,gpus=? WHERE name=?""",
-                    (now, now, gpu_error, json.dumps(gpus or []), name),
+                    online=1,offline_since=NULL,last_success=?,last_attempt=?,error=?,
+                    failures=0,error_kind=?,gpu_error=?,gpus=? WHERE name=?""",
+                    (now, now, error, 'source' if error else None, gpu_error, json.dumps(gpus or []), name),
                 )
             else:
                 con.execute(
-                    'UPDATE servers SET online=0,offline_since=COALESCE(offline_since,?),last_attempt=?,error=? WHERE name=?',
-                    (now, now, error, name),
+                    """UPDATE servers SET online=0,offline_since=COALESCE(offline_since,?),
+                       last_attempt=?,error=?,error_kind='network',failures=? WHERE name=?""",
+                    (now, now, error, OFFLINE_AFTER, name),
                 )
+
+    def collection_failed(self, name, kind, message):
+        """Only consecutive transport failures transition a server to offline."""
+        now = time.time()
+        with self.connect() as con:
+            con.execute('BEGIN IMMEDIATE')
+            row = con.execute('SELECT online,failures,offline_since FROM servers WHERE name=?', (name,)).fetchone()
+            failures = row['failures'] + 1 if kind == 'network' else 0
+            since = row['offline_since'] if failures else None
+            if since is not None:
+                # Existing offline caches may predate the failure counter.
+                failures = max(failures, OFFLINE_AFTER)
+            elif failures >= OFFLINE_AFTER:
+                since = now
+            online = bool(row['online']) and since is None
+            con.execute(
+                """UPDATE servers SET online=?,offline_since=?,failures=?,last_attempt=?,
+                   error_kind=?,error=? WHERE name=?""",
+                (online, since, failures, now, kind, message, name),
+            )
+            return online, failures, since
 
     def server_ui_state(self, name):
         with self.connect() as con:
@@ -123,10 +147,13 @@ class Database:
         with self.connect() as con:
             con.execute('UPDATE servers SET cache_purged_at=? WHERE name=?', (time.time(), name))
 
-    def discover_runs(self, server, rows, *, mark_missing=True):
+    def discover_runs(self, server, rows, *, mark_missing=True, unreadable=()):
         with self.connect() as con:
             if mark_missing:
-                con.execute('UPDATE runs SET present=0 WHERE server=?', (server,))
+                con.execute(
+                    'UPDATE runs SET present=0 WHERE server=? AND path NOT IN (SELECT value FROM json_each(?))',
+                    (server, json.dumps(list(unreadable))),
+                )
             for row in rows:
                 previous = con.execute(
                     'SELECT settings,metadata FROM runs WHERE id=?', (row['id'],)
@@ -208,6 +235,7 @@ class Database:
     def clear_reader(self, run_id, source):
         with self.connect() as con:
             con.execute('DELETE FROM reader_state WHERE run_id=? AND source=?', (run_id, source))
+            con.execute('DELETE FROM files WHERE run_id=? AND path=?', (run_id, source))
 
     def insert_points(self, run_id, source, rows, reader_state=None, metadata=None):
         if not rows and reader_state is None and metadata is None:

@@ -103,7 +103,7 @@ export function OverviewPage({
       />
       <Health data={overview} />
       {ready && <SinceVisit data={overview} />}
-      <RunCards runs={activeRuns} selection={selection} toggle={toggle} now={now} />
+      <RunCards runs={activeRuns} servers={resources} selection={selection} toggle={toggle} now={now} />
       <RecentRuns
         rangeInHeader={rangeInHeader}
         ready={ready}

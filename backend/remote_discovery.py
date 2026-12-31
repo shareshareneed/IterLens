@@ -286,14 +286,20 @@ def _host(runs):
     return host
 
 
-def discover(sources, read_execution, process_info, discovery_metadata):
+def discover(sources, read_execution, process_info, discovery_metadata, errors=None):
     result = {}
+    if errors is None:
+        errors = {}
     for root, spec, detection in sources:
-        row = _run(root, spec, detection, read_execution, process_info, discovery_metadata)
+        try:
+            row = _run(root, spec, detection, read_execution, process_info, discovery_metadata)
+        except OSError as error:
+            errors[root] = type(error).__name__ + ' (errno %s)' % error.errno
+            continue
         result[root, row['source_type']] = row
     _nested(result)
     runs = list(result.values())
     gpu_csv, gpu_error = _gpu_probe()
     assign_run_gpus(runs, gpu_csv)
     host = _host(runs)
-    return dict(runs=runs, now=time.time(), gpu_csv=gpu_csv, gpu_error=gpu_error, host=host)
+    return dict(runs=runs, now=time.time(), gpu_csv=gpu_csv, gpu_error=gpu_error, host=host, source_errors=errors)

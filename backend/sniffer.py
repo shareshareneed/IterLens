@@ -162,7 +162,7 @@ def _priority(spec):
     return (bool(spec.get('literal_path')) or not glob.has_magic(path), len(prefix))
 
 
-def resolve_sources(specs):
+def resolve_sources(specs, errors=None):
     """Prefer explicit registrations. Scan each root once, even for mixed log formats."""
     pending = [dict(spec, _config_index=spec.get('_config_index', i)) for i, spec in enumerate(specs)]
     pending.sort(key=_priority, reverse=True)
@@ -175,16 +175,22 @@ def resolve_sources(specs):
         for match in [path] if literal else sorted(glob.glob(path)):
             kind = spec.get('source', 'tfevents')
             auto = kind in ('auto', 'unrecognized')
-            if not os.path.isdir(match) and not (auto and literal):
-                continue
             root = os.path.realpath(match)
             key = (root, kind)
             if key in seen:
                 continue
             seen.add(key)
             probe = (root, spec.get('simulator'))
-            if probe not in detections:
-                detections[probe] = sniff(*probe)
+            try:
+                if not Path(match).is_dir() and not (auto and literal):
+                    continue
+                if probe not in detections:
+                    detections[probe] = sniff(*probe)
+            except OSError as error:
+                if errors is None:
+                    raise
+                errors[root] = type(error).__name__ + ' (errno %s)' % error.errno
+                continue
             detection = detections[probe]
             if auto:
                 # Explicit formats run first. Expand only the still-unclaimed ones.

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useChartOptions } from '@/charts/ChartControls';
 import { DashboardSkeleton } from '@/overview/Dashboard';
+import { ConnectionNotice } from '@/overview/Connection';
 import { OverviewPage } from '@/overview/OverviewPage';
 import { useNavigation } from './Navigation';
 import { RecentRange } from '@/overview/RecentRuns';
@@ -108,6 +109,9 @@ export default function App() {
           </div>
         )}
         {(failure || error) && <ErrorNotice retry={refresh}>{privateText(failure || error)}</ErrorNotice>}
+        {overview?.servers
+          .filter((s) => s.name === current?.server || selected.some((r) => r.server === s.name))
+          .map((s) => <ConnectionNotice key={s.name} server={s} />)}
         {!overview && !failure && !error && !route.startsWith('/guide') && route !== '/appearance' && (
           <DashboardSkeleton />
         )}

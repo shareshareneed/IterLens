@@ -83,8 +83,11 @@ def initialize(con):
         },
     )
     _upgrade(con, 'servers', dict.fromkeys(('offline_since', 'removed_at', 'cache_purged_at'), 'REAL'))
+    _upgrade(con, 'servers', {'failures': 'INTEGER NOT NULL DEFAULT 0', 'error_kind': 'TEXT'})
     con.execute(
-        'UPDATE servers SET offline_since=COALESCE(last_success,last_attempt,?) WHERE online=0 AND offline_since IS NULL',
+        """UPDATE servers SET offline_since=COALESCE(last_success,last_attempt,?)
+           WHERE online=0 AND offline_since IS NULL AND failures=0
+           AND error_kind IS NULL AND last_attempt IS NOT NULL""",
         (time.time(),),
     )
 

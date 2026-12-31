@@ -10,6 +10,9 @@ import { Icon, StatusChip, Skeleton } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { GpuChip } from './GpuChip';
+import { connection, ConnectionNotice, connectionSummary } from './Connection';
+
+const labels = { online: '在线', connecting: '连接中', reconnecting: '重连中', degraded: '采集异常', offline: '离线' };
 
 export function KpiStrip({
   overview,
@@ -24,8 +27,7 @@ export function KpiStrip({
   running: number;
   refresh: () => void;
 }) {
-  const visible = overview.servers.filter((s) => !s.hidden);
-  const online = visible.filter((s) => s.online);
+  const { visible, online, retrying } = connectionSummary(overview.servers);
   const gpus = online.flatMap((s) => s.gpus.map((g) => ({ g, s })));
   const loads = gpus.flatMap(({ g }) => g.utilization == null ? [] : [g.utilization]);
   const mean = loads.length ? loads.reduce((sum, value) => sum + value, 0) / loads.length : null;
@@ -64,9 +66,10 @@ export function KpiStrip({
         </a>
       </Card>
       <Card className="overview-servers">
-        <a className="kpi" href="#/resources" title={source} data-offline={online.length < visible.length}>
+        <a className="kpi" href="#/resources" title={source} data-offline={visible.some((s) => connection(s) === 'offline')}>
           <span><Icon name="server" />{tr('服务器在线')}<Icon name="chevron" /></span>
           <strong>{online.length} <small>/ {visible.length}</small></strong>
+          {!!retrying && <div>{tr('{0} 台重连中', { 0: retrying })}</div>}
         </a>
         <div className="kpi-sync">
           <div>
@@ -113,6 +116,7 @@ export function ServerCard({
   remove: () => void;
 }) {
   const key = 'tm.gpu-view.' + identityCode(server.name);
+  const state = connection(server);
   const [view, setView] = useState<string | null>(() => readPreference(key, null));
   const compact = (view || (server.gpus.length >= 4 ? 'compact' : 'detailed')) === 'compact';
   function toggleView() {
@@ -122,7 +126,7 @@ export function ServerCard({
   }
   return (
     <Card
-      className={`server-card ${server.online ? '' : 'is-offline'}`}
+      className={`server-card ${state === 'offline' ? 'is-offline' : ''}`}
       id={'server-' + identityCode(server.name)}
       tabIndex={-1}
       aria-label={privateText(server.name)}
@@ -142,8 +146,8 @@ export function ServerCard({
             {compact ? tr('详细') : tr('紧凑')}
           </Button>
           <StatusChip
-            state={server.online ? 'running' : 'offline'}
-            label={server.online ? tr('在线') : tr('离线')}
+            state={state === 'online' ? 'running' : state === 'offline' ? 'offline' : 'queued'}
+            label={tr(labels[state])}
           />
           <Button
             variant="ghost"
@@ -155,18 +159,7 @@ export function ServerCard({
           </Button>
         </div>
       </header>
-      {!server.online && (
-        <div className="stale-notice">
-          <Icon name="warning" />
-          <span>
-            {tr('数据已过期')}
-            {server.last_success
-              ? tr('，距最后在线约 {0}', { 0: ago(server.last_success, now).replace('前', '') })
-              : tr('，尚无成功采集')}
-            。
-          </span>
-        </div>
-      )}
+      <ConnectionNotice server={server} />
       <div className={`gpu-list ${compact ? 'gpu-compact' : ''}`}>
         {server.gpus.map((gpu) =>
           compact ? (
@@ -275,9 +268,10 @@ export function ServerCard({
         </p>
       )}
       {server.error && (
-        <p className="server-message error-text" title={privateText(server.error)}>
+        <details className="server-message">
+          <summary>{tr('采集诊断')}</summary>
           {privateText(server.error)}
-        </p>
+        </details>
       )}
       {server.gpu_error && server.gpus.length > 0 && (
         <p className="server-message error-text">{privateText(server.gpu_error)}</p>

@@ -3,7 +3,8 @@ import Sparkline from '@/components/Sparkline';
 import { Icon, StatusChip } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import type { Run } from '@/lib/api';
+import type { Run, Server } from '@/lib/api';
+import { hasLiveSample, runIssue } from './Connection';
 import { ago, date, metric, number, stateLabel } from '@/lib/display';
 import { translate as tr } from '@/lib/i18n';
 import { duration } from '@/lib/metrics';
@@ -79,11 +80,13 @@ export function RunGpu({ run }: { run: Run }) {
 
 export function RunCards({
   runs,
+  servers,
   selection,
   toggle,
   now,
 }: {
   runs: Run[];
+  servers: Server[];
   selection: string[];
   toggle: (id: string) => void;
   now: number;
@@ -118,6 +121,9 @@ export function RunCards({
       ) : (
         <div className="active-run-grid">
           {runs.map((run) => {
+            const host = servers.find((s) => s.name === run.server);
+            const cached = host && !hasLiveSample(host) && host.last_success;
+            const sampleTime = cached || now;
             const path = privateText(run.path),
               stage = privateText(run.name);
             const name = experimentName(path, stage, run.id);
@@ -135,14 +141,17 @@ export function RunCards({
                   <a href={`#/run/${run.id}`} title={path}>
                     {name}
                   </a>
-                  <StatusChip state={run.status} label={stateLabel(run)} />
+                  {host?.connection_state === 'reconnecting'
+                    ? <StatusChip state="queued" label={tr('重连中')} />
+                    : <StatusChip state={run.status} label={stateLabel(run)} />}
                 </header>
                 <div className="active-run-source" title={run.source_type}>
                   {name !== stage && !name.startsWith(stage + ' · ') && <span>{stage}</span>}
                   <span>{privateText(run.server)}</span>
+                  {cached && <span>{tr('上次采集 {0}', { 0: date(cached) })}</span>}
                   <RunGpu run={run} />
                 </div>
-                <RunProgress run={run} now={now} />
+                <RunProgress run={run} now={sampleTime} />
                 <RunMetrics run={run} />
                 <div className="trend-caption">
                   {loss && (
@@ -190,7 +199,7 @@ export function RunCards({
                         hour: '2-digit',
                         minute: '2-digit',
                       })}{' '}
-                      · {duration(Math.max(0, run.pulse.finish - now))}
+                      · {duration(Math.max(0, run.pulse.finish - sampleTime))}
                     </span>
                   )}
                 </div>
@@ -250,7 +259,7 @@ export function RunCards({
                   )}
                   <time title={date(run.last_event_time)}>{ago(run.last_event_time, now)}</time>
                 </footer>
-                {run.error && <p className="error-text tiny">{privateText(run.error)}</p>}
+                {run.error && <p className="error-text tiny">{runIssue(run.error) || privateText(run.error)}</p>}
               </Card>
             );
           })}

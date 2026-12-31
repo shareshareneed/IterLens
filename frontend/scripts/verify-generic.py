@@ -167,7 +167,7 @@ def verify(page, base, output, isolated=False):
                    for i, v in enumerate([0, None, 100, None])]
         data['servers'] = [
             dict(source, name='visible', online=True, hidden=False, gpus=devices),
-            dict(source, name='offline', online=False, hidden=False, gpus=devices[:1]),
+            dict(source, name='offline', connection_state='offline', online=False, hidden=False, gpus=devices[:1]),
             dict(source, name='hidden', online=True, hidden=True, gpus=devices[:1]),
         ]
         page.route('**/api/dashboard*', lambda route: route.fulfill(json=data))
@@ -180,8 +180,24 @@ def verify(page, base, output, isolated=False):
             assert page.locator('.gpu-deck').evaluate('e => e.scrollWidth <= e.clientWidth'), width
         page.locator('.gpu-chip').first.click()
         expect(page.locator('.server-card:focus h3')).to_have_text('visible')
+        # The last successful sample can still be displayed but cannot inform live GPU estimates.
+        server = data['servers'][0]
+        server.update(connection_state='reconnecting', failures=1, error_kind='network')
+        page.locator('.kpi-sync button').click()
+        card = page.locator('.server-card').filter(has_text='visible')
+        expect(card.locator('.status-chip')).to_have_text('重连中')
+        expect(card.locator('.stale-notice')).to_contain_text('缓存数据')
+        expect(card.locator('.gpu-row, .gpu-compact-row')).to_have_count(4)
+        expect(page.locator('.gpu-chip')).to_have_count(0)
+        expect(mean).to_have_text('—')
+        server.update(connection_state='offline', online=False, failures=3)
+        page.locator('.kpi-sync button').click()
+        expect(card.locator('.status-chip')).to_have_text('离线')
+        server.update(connection_state='online', online=True, failures=0, error_kind=None)
         data['servers'][0]['gpus'] = [devices[1]]
         page.locator('.kpi-sync button').click()
+        expect(card.locator('.status-chip')).to_have_text('在线')
+        expect(card.locator('.stale-notice')).to_have_count(0)
         expect(mean).to_have_text('—')
     return dict(
         sources=results, canonical_comparison=True, hyperparameter_differences=True, private_search=True

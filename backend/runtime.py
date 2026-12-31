@@ -50,7 +50,7 @@ class Monitor:
                 queue.put_nowait(None)
 
     async def publish(self, data):
-        if any(data.get(key) for key in ('configuration_reloaded', 'note_updated', 'removed')):
+        if 'online' in data or any(data.get(key) for key in ('configuration_reloaded', 'note_updated', 'removed')):
             async with self._overview_lock:
                 self._overview = None
         for queue in tuple(self.subscribers):

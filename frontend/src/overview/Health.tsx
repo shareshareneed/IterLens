@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { get, type Overview } from '@/lib/api';
+import { connectionIssue, hasLiveSample, runIssue } from './Connection';
 import { ago, date, metric, number, runLabel, states } from '@/lib/display';
 import { translate as tr, useLanguage } from '@/lib/i18n';
 import { download, useData } from '@/lib/data';
@@ -31,6 +32,7 @@ export const reasons: Record<string, string> = {
 };
 export function issues(data: Overview) {
   const list: Finding[] = [];
+  const stale = new Set(data.servers.filter((s) => !hasLiveSample(s)).map((s) => s.name));
   for (const r of data.attention || []) {
     const old = !r.time || data.time - r.time > 86400;
     list.push({
@@ -55,6 +57,7 @@ export function issues(data: Overview) {
     });
   }
   for (const r of data.runs.filter((r) => r.status === 'running' && !r.server_hidden)) {
+    if (stale.has(r.server)) continue;
     const signal = (code: string, text: string, urgent = false, tags: string[] = []) =>
       list.push({
         key: r.id + code,
@@ -97,7 +100,7 @@ export function issues(data: Overview) {
       const cause = r.error
         .replace(/\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?Z?|\b\d\d:\d\d:\d\d\b/g, '#')
         .replace(/\b(retries|attempt|count|retry)\s*[:=#]?\s*\d+\b/gi, '$1 #');
-      signal('read.' + identityCode(cause), privateText(r.error), true);
+      signal('read.' + identityCode(cause), runIssue(r.error) || privateText(r.error), true);
     }
     const gap = Math.max(300, 5 * data.poll_interval_sec);
     if (r.last_event_time && data.time - r.last_event_time > gap)
@@ -115,8 +118,9 @@ export function issues(data: Overview) {
         time: server.last_success,
         urgent: true,
       });
-    if (!server.online) warn('offline', tr('采集离线，远端进程状态待确认'));
-    else {
+    const message = connectionIssue(server);
+    if (message) warn(server.error_kind || 'offline', message);
+    if (hasLiveSample(server)) {
       if (server.gpu_error) warn('gpu', tr('GPU 采集异常'));
       if ((server.host?.available_gib ?? Infinity) < 5) warn('mem', tr('可用内存低于 5 GiB'));
       const remaining = server.host?.disk_hours;

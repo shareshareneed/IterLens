@@ -15,6 +15,7 @@ import { type ChartOptions } from '@/charts/LazyChart';
 
 import { EvidenceLine } from './EvidenceLine';
 import { RunHeader } from './RunHeader';
+import { runIssue } from '@/overview/Connection';
 import { useTags } from './useTags';
 function MainMetric({ run, tags }: { run: Run; tags: Tag[] }) {
   const [tag, choose] = useState(run.primary?.custom ? run.primary.tag : '');
@@ -101,6 +102,7 @@ export default function RunDetail({
   useLanguage();
   const [merge, setMerge] = useState(false);
   const { tags, error, loaded } = useTags(run, merge ? relatedRuns : []);
+  const issue = run.error && runIssue(run.error);
   return (
     <>
       <RunHeader run={run} />
@@ -172,7 +174,13 @@ export default function RunDetail({
       {run.source_type === 'textlog' && (
         <p className="source-note">{tr('文本时间轴使用采集时间近似；历史趋势建议按 Step 查看。')}</p>
       )}
-      {(error || run.error) && <ErrorNotice>{privateText(error || run.error)}</ErrorNotice>}
+      {error && <ErrorNotice>{privateText(error)}</ErrorNotice>}
+      {run.error && (issue ? (
+        <details className="source-note error-text">
+          <summary>{issue}</summary>
+          {privateText(run.error)}
+        </details>
+      ) : <ErrorNotice>{privateText(run.error)}</ErrorNotice>)}
       {!loaded ? (
         <p aria-busy>{tr('加载中')}</p>
       ) : !tags.length ? (

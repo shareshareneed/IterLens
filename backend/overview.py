@@ -79,6 +79,14 @@ def _servers(con, config, now, dashboard):
         if row['name'] not in names:
             continue
         s = dict(row, local=names[row['name']])
+        if s['offline_since'] is not None and not s['online']:
+            s['connection_state'] = 'offline'
+        elif s['failures']:
+            s['connection_state'] = 'reconnecting'
+        elif s['error_kind']:
+            s['connection_state'] = 'degraded'
+        else:
+            s['connection_state'] = 'online' if s['online'] else 'connecting'
         s['offline_seconds'] = (
             max(0, now - s['offline_since']) if not s['online'] and s['offline_since'] else 0
         )
@@ -104,6 +112,9 @@ def _servers(con, config, now, dashboard):
 
 
 def _state(registry, row, server, now, threshold, execution):
+    if server['online'] and server['error_kind'] in ('network', 'collection') and server['last_success']:
+        now = server['last_success']
+
     def status(online=True, present=True):
         return run_status(
             row['last_event_time'],

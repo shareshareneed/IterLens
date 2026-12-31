@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Notifications } from '@/overview/Health';
+import { connectionSummary } from '@/overview/Connection';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { setLanguage, translate as tr } from '@/lib/i18n';
@@ -37,7 +38,7 @@ export function Shell({
   const home = route === '/';
   const top = layout === 'clear' || layout === 'tabs';
   const nav = <Navigation route={route} overview={overview} count={count} replace={replace} />;
-  const resources = overview?.servers.filter((s) => !s.hidden) || [];
+  const { visible, online, retrying } = connectionSummary(overview?.servers);
   const [density, setDensity] = useState(() =>
     localStorage.getItem('tm.density') === 'compact' ? 'compact' : 'standard',
   );
@@ -117,11 +118,12 @@ export function Shell({
             {!home && (
               <span className="header-health">
                 <span
-                  className={`status-dot ${resources.length > 0 && resources.every((s) => s.online) ? 'healthy' : ''}`}
+                  className={`status-dot ${online.length && online.length === visible.length ? 'healthy' : ''}`}
                 />
                 {overview
-                  ? tr('{0}/{1} 台在线', { 0: resources.filter((s) => s.online).length, 1: resources.length })
+                  ? tr('{0}/{1} 台在线', { 0: online.length, 1: visible.length })
                   : tr('连接中')}
+                {!!retrying && <> · {tr('{0} 台重连中', { 0: retrying })}</>}
               </span>
             )}
             {!home && (

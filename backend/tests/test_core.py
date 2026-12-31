@@ -1,6 +1,7 @@
 import asyncio
 import math
 import time
+from unittest.mock import AsyncMock, patch
 
 import numpy as np
 import pytest
@@ -205,7 +206,12 @@ def test_local_collector_append_replacement_and_offline_isolation(tmp_path):
         before = cache.stat().st_size
         writer.add_event(event(2, 2))
         writer.flush()
+        with patch.object(collector.parser, 'parse_chunk', side_effect=ValueError('bad record')):
+            await collector.cycle(server)
+            data = db.overview(config)
+            assert data['servers'][0]['online'] and data['runs'][0]['error'].startswith('Parse:')
         await collector.cycle(server)
+        assert not db.overview(config)['runs'][0]['error']
         assert cache.stat().st_size > before
         assert cache.read_bytes() == path.read_bytes()
         assert len(db.scalars(run['id'], 'train/reward', 'step')) == 2
@@ -224,6 +230,9 @@ def test_local_collector_append_replacement_and_offline_isolation(tmp_path):
         replacement.flush()
         replacement.close()
         path.write_bytes(next((tmp_path/'replacement').glob('events.out.tfevents.*')).read_bytes())
+        with patch.object(collector, 'sync', AsyncMock(side_effect=ConnectionError('interrupted'))):
+            await collector.cycle(server)
+            assert len(db.scalars(run['id'], 'train/reward', 'step')) == 2
         await collector.cycle(server)
         assert db.scalars(run['id'], 'train/reward', 'step') == [[0, 99, 100]]
         async def fails(s,specs=None):

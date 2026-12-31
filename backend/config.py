@@ -44,6 +44,8 @@ class Server:
     port: int | None = None
     sources: tuple[RunSource, ...] = ()
     ssh_bind_interface: str | None = None
+    # Runtime only. A collector owns its socket, never the user's SSH session.
+    control_path: str | None = field(default=None, repr=False, compare=False)
 
     @property
     def run_sources(self):

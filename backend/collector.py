@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import remote_config, remote_discovery, sniffer
 from .config import Config, run_status
-from .db import Database
+from .db import OFFLINE_AFTER, Database
 from .parser import CorruptRecord, EventParser, make_parser
 from .plugins import registry_for
 from .run_config import prepare_snapshot, snapshot_request
@@ -29,6 +29,7 @@ from .transport import (
     python_args,
     repair_block,
     ssh_args,
+    ssh_session,
 )
 
 log = logging.getLogger(__name__)
@@ -76,8 +77,9 @@ def discovery_script(registry):
             DISCOVERY_HELPERS,
             registry.state_reader_source or 'def read_execution(root,spec): return None',
             registry.discovery_metadata_source or 'def discovery_metadata(root,spec): return {}',
-            'sources=resolve_sources(json.load(sys.stdin))',
-            'print(json.dumps(discover(sources,read_execution,process_info,discovery_metadata)))',
+            'errors={}',
+            'sources=resolve_sources(json.load(sys.stdin),errors)',
+            'print(json.dumps(discover(sources,read_execution,process_info,discovery_metadata,errors)))',
         )
     )
 
@@ -165,6 +167,7 @@ class Collector:
         self.enrich_at = {}
         self.enrich_errors = {}
         self.catalog_at = 0.0
+        self.source_errors = {}
         self.live_specs = []
         self.historical = []
         self.retry_parse: set[str] = set()
@@ -176,7 +179,16 @@ class Collector:
         ).encode()
         script = discovery_script(self.config.registry)
         args = python_args(server, script)
-        out = await command(args, self.config.command_timeout_sec, payload)
+        try:
+            out = await command(args, self.config.command_timeout_sec, payload)
+        except asyncio.TimeoutError:
+            # A slow directory scan is not evidence of a broken SSH connection.
+            if server.ssh_host != 'local':
+                try:
+                    await command([*ssh_args(server), server.ssh_host, 'true'], 12)
+                except asyncio.TimeoutError as error:
+                    raise ConnectionError('SSH probe timed out') from error
+            raise
         try:
             return json.loads(out)
         except ValueError as error:
@@ -293,8 +305,9 @@ class Collector:
             mtime = max((f['mtime_ns'] / 1e9 for f in run['files']), default=None)
             run['last_event_time'] = local_now + (mtime - discovered['now']) if mtime is not None else None
             rows.append(run)
-        await blocking(self.db.discover_runs, server.name, rows, mark_missing=full)
-        if full:
+        unreadable = discovered.get('source_errors', {})
+        await blocking(self.db.discover_runs, server.name, rows, mark_missing=full, unreadable=unreadable)
+        if full and not unreadable:
             active_paths = {
                 str(
                     cache_file(
@@ -381,7 +394,7 @@ class Collector:
             parser = self.parsers[key]
         return parser
 
-    async def _changes(self, run, parser, root, historical):
+    async def _changes(self, run, root, historical):
         source_type = run['source_type']
         root.mkdir(parents=True, exist_ok=True)
         known = await blocking(self.db.files, run['id'])
@@ -408,7 +421,6 @@ class Collector:
                 )
             )
             if reset:
-                await blocking(parser.reset, run['id'], file['path'], path)
                 path.unlink(missing_ok=True)
             different = (
                 reset
@@ -419,16 +431,21 @@ class Collector:
             if different:
                 changed.append(file)
             if different or str(path) in self.retry_parse:
-                pending.append((file, path))
+                pending.append((file, path, reset))
         return changed, pending
 
     async def _parse(self, server, run, parser, pending, scheduled, backlog, errors):
         source_type = run['source_type']
         retry_history = False
-        for file, path in pending:
-            if backlog and (source_type != 'tfevents' or not path.exists()):
+        for file, path, reset in pending:
+            if backlog and not path.exists():
                 continue
             try:
+                # Keep the previous curve until the replacement has actually arrived.
+                if reset:
+                    await blocking(parser.reset, run['id'], file['path'], path)
+                if backlog and source_type != 'tfevents':
+                    continue
                 saved = file
                 paused = None
                 if source_type == 'tfevents':
@@ -450,7 +467,7 @@ class Collector:
             except Exception as error:
                 retry_history = True
                 self.retry_parse.add(str(path))
-                errors.append(f'{file["path"]}: {type(error).__name__}: {error}')
+                errors.append(f'Parse: {file["path"]}: {type(error).__name__}: {error}')
                 log.warning('Parse %s/%s: %s', server.name, run['name'], error)
         return backlog, retry_history
 
@@ -464,30 +481,29 @@ class Collector:
         catalog_interval = self.config.poll_interval_sec * 4
         full = not scheduled or now >= self.catalog_at
         discovered = await self.discover(server) if full else await self.discover(server, self.live_specs)
+        if full:
+            self.source_errors.clear()
+        for row in discovered['runs']:
+            self.source_errors.pop(row['path'], None)
+        self.source_errors.update(discovered.get('source_errors', {}))
+        source_error = '; '.join(f'{path}: {reason}' for path, reason in self.source_errors.items())[:1200]
         if scheduled and full:
             self.catalog_at = now + catalog_interval
-        if policy and policy['removed_at']:
-            await blocking(
-                self.db.server_result,
-                server.name,
-                True,
-                gpu_rows(discovered.get('gpu_csv', '')),
-                gpu_error=discovered.get('gpu_error'),
-            )
-            current = await blocking(self.db.server_ui_state, server.name)
-            if current['removed_at']:
-                await self.publish(dict(server=server.name, online=True))
-                return
         # Reachability/GPU telemetry must not wait for historical scalar backfills.
         await blocking(
             self.db.server_result,
             server.name,
             True,
             gpu_rows(discovered.get('gpu_csv', '')),
+            error=source_error or None,
             gpu_error=discovered.get('gpu_error'),
             host=discovered.get('host'),
         )
         await self.publish(dict(server=server.name, online=True))
+        if policy and policy['removed_at']:
+            current = await blocking(self.db.server_ui_state, server.name)
+            if current['removed_at']:
+                return
         local_now = time.time()
         rows = await self._record_runs(server, discovered, full, local_now)
         work = self._schedule(server, rows, full, scheduled, local_now)
@@ -507,10 +523,13 @@ class Collector:
                     continue
                 self.historical.pop(0)
             errors = [run['execution']['error']] if (run.get('execution') or {}).get('error') else []
-            parser = self._parser(server, run)
             root = self.config.cache_dir / server.name / run['id']
-            changed, pending = await self._changes(run, parser, root, historical)
+            stage = 'Parse'
             try:
+                parser = self._parser(server, run)
+                stage = 'Cache'
+                changed, pending = await self._changes(run, root, historical)
+                stage = 'Sync'
                 synced = await self.sync(
                     server, run['path'], root, changed, run['source_type'], max_batches=2
                 )
@@ -519,9 +538,11 @@ class Collector:
             except Exception as error:
                 if historical:
                     self.historical.append(run)
-                errors.append(f'Sync: {type(error).__name__}: {error}')
+                if isinstance(error, ConnectionError):
+                    stage = 'SSH'
+                errors.append(f'{stage}: {type(error).__name__}: {error}')
                 await blocking(self.db.set_run_error, run['id'], '; '.join(errors)[:1200])
-                log.warning('Sync %s/%s: %s; other runs retained', server.name, run['name'], error)
+                log.warning('%s %s/%s: %s; other runs retained', stage, server.name, run['name'], error)
                 continue
             backlog, retry_history = await self._parse(
                 server, run, parser, pending, scheduled, synced is False, errors
@@ -615,21 +636,26 @@ class Collector:
                 )
 
     async def run(self, server):
-        try:
-            await self.poll(server)
-        finally:
-            await finish(self.close())
-
-    async def poll(self, server):
-        while True:
-            started = time.monotonic()
+        async with ssh_session(server) as worker:
             try:
-                await self.cycle(server, scheduled=not self.config.demo)
-            except asyncio.CancelledError:
-                raise
-            except Exception as error:
-                message = f'{type(error).__name__}: {error}'[:1200]
-                log.warning('Server %s offline: %s', server.name, message)
-                await blocking(self.db.server_result, server.name, False, error=message)
-                await self.publish(dict(server=server.name, online=False))
-            await asyncio.sleep(max(0.1, self.config.poll_interval_sec - (time.monotonic() - started)))
+                while True:
+                    started = time.monotonic()
+                    interval = await self.poll_once(worker)
+                    await asyncio.sleep(max(0.1, interval - (time.monotonic() - started)))
+            finally:
+                await finish(self.close())
+
+    async def poll_once(self, server):
+        interval = self.config.poll_interval_sec
+        try:
+            await self.cycle(server, scheduled=not self.config.demo)
+        except Exception as error:
+            kind = 'network' if isinstance(error, ConnectionError) else 'collection'
+            message = f'{type(error).__name__}: {error}'[:1200]
+            online, failures, since = await blocking(self.db.collection_failed, server.name, kind, message)
+            if since is not None:
+                delay = 900 if time.time() - since >= 900 else interval * 2 ** min(10, failures - OFFLINE_AFTER)
+                interval = max(interval, min(900, delay))
+            log.warning('Server %s %s failure (retry interval %gs): %s', server.name, kind, interval, message)
+            await self.publish(dict(server=server.name, online=online, failures=failures, error_kind=kind))
+        return interval

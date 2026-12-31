@@ -22,6 +22,9 @@ export type Server = {
   name: string;
   ssh_host: string;
   online: boolean;
+  connection_state?: 'connecting' | 'online' | 'reconnecting' | 'offline' | 'degraded';
+  failures?: number;
+  error_kind?: 'network' | 'source' | 'collection' | null;
   last_success: number | null;
   error: string | null;
   gpu_error: string | null;
